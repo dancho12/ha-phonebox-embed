@@ -8,6 +8,9 @@
  *   phonebox:
  *     columns: 12   # grid columns across the whole width (default 12, like PhoneBox)
  *     rows: 6       # rows that fill the frame height (default 6)
+ *     upright:      # optional: the grid while the frame is taller than wide (the phone held upright)
+ *       columns: 6  # default: half of `columns`
+ *       rows: 12    # default: twice `rows`
  *     views:        # optional, per view (by path or index): other numbers
  *       climate: { rows: 4 }
  *
@@ -15,11 +18,14 @@
  * - always (also in the editor on the computer): the card grid has `columns` columns across the full width of the
  *   view, so a card's size in the editor is its share of the widget: 6 columns = half the width;
  * - only inside a frame (the app): `rows` rows fill the frame height exactly (2 rows = a third of 6), the page has no
- *   background of its own so the app's shows through, and the view has no outer padding.
+ *   background of its own so the app's shows through, and the view has no outer padding;
+ * - inside a frame that is taller than wide: the `upright` grid instead, as PhoneBox does with its own widgets upright.
+ *   Cards keep their order and wrap onto the narrower grid; a card wider than it gets as wide as the frame.
+ *   `upright: false` keeps the landscape grid.
  * Other dashboards, and the same dashboard opened directly, are left alone (apart from the grid columns).
  */
 
-const VERSION = "1.0.3";
+const VERSION = "1.1.0";
 const ATTR = "data-phonebox-embed";
 const DEFAULTS = { columns: 12, rows: 6 };
 
@@ -35,6 +41,9 @@ const positiveInt = (value, fallback) => {
   const n = Math.round(Number(value));
   return Number.isFinite(n) && n >= 1 && n <= 48 ? n : fallback;
 };
+
+/** Taller than wide, by the same margin as PhoneBox (a nearly square frame stays landscape). */
+const upright = () => FRAMED && window.innerHeight > window.innerWidth * 1.05;
 
 /** The settings for the current view, or null when the dashboard does not use PhoneBox embed. */
 function viewSettings(root) {
@@ -52,7 +61,13 @@ function viewSettings(root) {
   }
   const columns = positiveInt(view.columns ?? base.columns, DEFAULTS.columns);
   const rows = positiveInt(view.rows ?? base.rows, DEFAULTS.rows);
-  return { columns, rows };
+  const tall = view.upright ?? base.upright;
+  if (!upright() || tall === false) return { columns, rows };
+  const grid = tall && typeof tall === "object" ? tall : {};
+  return {
+    columns: positiveInt(grid.columns, Math.max(1, Math.round(columns / 2))),
+    rows: positiveInt(grid.rows, Math.min(48, rows * 2)),
+  };
 }
 
 /** Styles by where they go: "document", or the shadow root of an element with this tag name. */
@@ -92,7 +107,8 @@ const PHONEBOX_EMBED = {
   start() {
     this.observer = new MutationObserver(() => this.schedule());
     this.observe(document.documentElement);
-    for (const event of ["location-changed", "popstate"]) window.addEventListener(event, () => this.schedule());
+    // resize: the frame may turn upright (or back) without a new view
+    for (const event of ["location-changed", "popstate", "resize"]) window.addEventListener(event, () => this.schedule());
     // HA renders views into shadow roots that may be attached after a scan, so it does not see them change. While a
     // PhoneBox dashboard is open, check again every second (a scan walks the page, so only then).
     setInterval(() => {

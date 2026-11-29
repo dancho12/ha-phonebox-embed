@@ -59,6 +59,24 @@ Keep **one section column** and one section per view. With wider sections Home A
 (24 columns for two) while the panel shows 12, and sizes in the editor go wrong. A view can have numbers of its own:
 `views: { climate: { rows: 4 } }` under `phonebox:` (the view's path or index).
 
+### Upright
+
+When the widget is taller than wide (the phone held upright, where PhoneBox packs a 12 × 6 page into 6 × 12), the
+dashboard follows: half the columns and twice the rows. The cards keep their order and wrap onto the narrower grid, so
+two 6 × 2 cards side by side become one above the other, and a card wider than the grid becomes as wide as the widget.
+Other numbers, under `phonebox:`, for the whole dashboard or one view:
+
+```yaml
+phonebox:
+  columns: 12
+  rows: 6
+  upright:
+    columns: 6
+    rows: 12
+```
+
+`upright: false` keeps the landscape grid upright too. Nothing changes on your computer, only in the widget.
+
 ### 4. PhoneBox
 
 1. **Settings › General › Home Assistant**: the address and a long-lived access token (in Home Assistant: your
